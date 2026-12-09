@@ -17,9 +17,7 @@ def _is_s3_like(s: str) -> bool:
     return (
         "s3://" in s
         or "+s3://" in s
-        or s.startswith("s3+http://")
-        or s.startswith("s3+https://")
-        or s.startswith("boto")  # boto / boto3+s3
+        or s.startswith(("s3+http://", "s3+https://", "boto"))  # boto / boto3+s3
     )
 
 
