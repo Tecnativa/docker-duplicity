@@ -15,10 +15,7 @@ dependencies = [
     "python-keystoneclient>=3,<6",
     "simplejson>=3.19",
     "netifaces==0.11.0",
-    "duplicity>=3.0.0,<4",
-    "idna==3.11",
-    "pyyaml==6.0.3",
-    "lxml==6.0.2",
+    "duplicity>=3.2.2,<4",
     "requests>=2.32.5,<3",
     "urllib3>=2.6.3",
 ]
