@@ -84,9 +84,10 @@ def test_postgres_db_filters(
 ):
     # Create some DBs to test
     existing_dbs = ["prod1", "prod2", "demo1", "demo2"]
-    with container_factory(tag, dbver) as duplicity_container, postgres_factory(
-        dbver
-    ) as postgres_container:
+    with (
+        container_factory(tag, dbver) as duplicity_container,
+        postgres_factory(dbver) as postgres_container,
+    ):
         # Build docker exec command
         exc = docker[
             "exec",
@@ -130,9 +131,10 @@ def test_postgres_restore(
     tag: str,
     dbs_matched: list,
 ):
-    with container_factory(tag, dbver) as duplicity_container, postgres_factory(
-        dbver
-    ) as postgres_container:
+    with (
+        container_factory(tag, dbver) as duplicity_container,
+        postgres_factory(dbver) as postgres_container,
+    ):
         # Build docker exec command
         exc = docker[
             "exec",
@@ -193,9 +195,10 @@ def test_postgres_multi(
 ):
     # Create some DBs to test
     existing_dbs = ["prod1", "prod2", "demo1", "demo2"]
-    with container_factory(
-        "postgres-multi", dbver
-    ) as duplicity_container, postgres_factory(dbver) as postgres_container:
+    with (
+        container_factory("postgres-multi", dbver) as duplicity_container,
+        postgres_factory(dbver) as postgres_container,
+    ):
         # Build docker exec command
         exc = docker[
             "exec",
@@ -244,9 +247,10 @@ def test_postgres_multi_restore(
     dbs_matched: list,
     dests: list,
 ):
-    with container_factory(
-        "postgres-multi", dbver
-    ) as duplicity_container, postgres_factory(dbver) as postgres_container:
+    with (
+        container_factory("postgres-multi", dbver) as duplicity_container,
+        postgres_factory(dbver) as postgres_container,
+    ):
         # Build docker exec command
         exc = docker[
             "exec",
