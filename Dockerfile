@@ -1,15 +1,41 @@
-FROM python:3.14.1-slim AS builder
+FROM ghcr.io/astral-sh/uv:python3.14-alpine AS builder
+
+ENV UV_SYSTEM_PYTHON=1 \
+    UV_BREAK_SYSTEM_PACKAGES=1 \
+    UV_LINK_MODE=copy \
+    UV_COMPILE_BYTECODE=1 \
+    UV_PYTHON_DOWNLOADS=never
 
 WORKDIR /app
-ADD pyproject.toml poetry.lock ./
-RUN pip install --no-cache-dir poetry==2.1.1
-RUN poetry self add "poetry-plugin-export==1.10.0"
+RUN apk add --no-cache \
+        build-base \
+        cargo \
+        krb5-dev \
+        libffi-dev \
+        librsync-dev \
+        libxml2-dev \
+        libxslt-dev \
+        openssl-dev
 
-# Build a requirements.txt file matching poetry.lock, that pip understands
-# Test comment
-RUN poetry export --extras duplicity --output /app/requirements.txt
 
-FROM python:3.14.1-alpine AS base
+# Trick for passing as a warning this build message and gets netifaces installed:
+#    initialization of 'int' from 'void *' makes integer from pointer without a cast [-Wint-conversion]
+# Runtime dependencies, based on https://gitlab.com/duplicity/duplicity/-/blob/master/requirements.txt
+RUN --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=cache,target=/root/.cargo \
+    uv export \
+        --frozen \
+        --no-dev \
+        --no-emit-project \
+        --extra duplicity \
+        --format requirements-txt \
+        --output-file /tmp/requirements.txt \
+    && CFLAGS="-Wno-int-conversion" uv pip install netifaces \
+    && uv pip install -r /tmp/requirements.txt
+
+FROM ghcr.io/astral-sh/uv:python3.14-alpine AS base
 
 ENV CRONTAB_15MIN='*/15 * * * *' \
     CRONTAB_HOURLY='0 * * * *' \
@@ -35,7 +61,7 @@ ENV CRONTAB_15MIN='*/15 * * * *' \
 ENTRYPOINT [ "/usr/local/bin/entrypoint" ]
 CMD ["/usr/sbin/crond", "-fd8"]
 
-# Runtime dependencies and database clients
+# Runtime dependencies
 RUN apk add --no-cache \
         ca-certificates \
         dbus \
@@ -49,8 +75,7 @@ RUN apk add --no-cache \
         openssh \
         openssl \
         rsync \
-        tzdata \
-    && sync
+        tzdata
 
 # Default backup source directory
 RUN mkdir -p "$SRC"
@@ -58,28 +83,11 @@ RUN mkdir -p "$SRC"
 # Preserve cache among containers
 VOLUME [ "/root" ]
 
-# Build dependencies
-COPY --from=builder /app/requirements.txt requirements.txt
-RUN apk add --no-cache --virtual .build \
-        build-base \
-        python3-dev \
-        krb5-dev \
-        libffi-dev \
-        librsync-dev \
-        libxml2-dev \
-        libxslt-dev \
-        openssl-dev \
-        cargo
-# Trick for passing as a warning this build message and gets netifaces installed:
-#    initialization of 'int' from 'void *' makes integer from pointer without a cast [-Wint-conversion]
-RUN CFLAGS="-Wno-int-conversion" pip install netifaces
-# Runtime dependencies, based on https://gitlab.com/duplicity/duplicity/-/blob/master/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt \
-    && apk del .build \
-    && rm -rf /root/.cargo
+COPY --from=builder /usr/local/lib/python3.14/site-packages /usr/local/lib/python3.14/site-packages
+COPY --from=builder /usr/local/bin /usr/local/bin
 
-COPY bin/* /usr/local/bin/
-RUN chmod a+rx /usr/local/bin/* && sync
+COPY system_files/ /
+RUN chmod a+rx /usr/local/bin/*
 
 FROM base AS s3
 ENV JOB_500_WHAT='dup full $SRC $DST' \

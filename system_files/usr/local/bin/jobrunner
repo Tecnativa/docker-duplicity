@@ -1,7 +1,6 @@
 #!/usr/bin/env python
 """Run all commands extracted from environment variables when they should."""
 
-
 import logging
 import re
 import smtplib
@@ -18,12 +17,12 @@ from uuid import uuid4
 import requests
 
 logging.basicConfig(level=logging.INFO)
-logging.root.name = "jobrunner"
+_logger = logging.getLogger("jobrunner")
 
 
 # Get expected periodicity from this script's placement
 periodicity = path.basename(path.dirname(path.abspath(__file__)))
-logging.info("%s UTC - Running %s jobs", datetime.now(UTC), periodicity)
+_logger.info("%s UTC - Running %s jobs", datetime.now(UTC), periodicity)
 # Get email settings
 smtp_host = environ.get("SMTP_HOST")
 smtp_port = environ.get("SMTP_PORT")
@@ -42,11 +41,11 @@ for key, when in environ.items():
     match = re.match(r"^JOB_(\d+)_WHEN$", key)
     if match and periodicity in when.split():
         njob = int(match.group(1))
-        to_run[njob] = environ["JOB_{}_WHAT".format(njob)]
+        to_run[njob] = environ[f"JOB_{njob}_WHAT"]
 
 
 if not to_run:
-    logging.info("Nothing to do")
+    _logger.info("Nothing to do")
     sys.exit()
 
 # Run commands in order
@@ -55,14 +54,14 @@ failed = False
 for njob, command in sorted(to_run.items()):
     expanded_command = Template(command).safe_substitute(environ)
     start = datetime.now()
-    logging.info("Running job %d: `%s`", njob, expanded_command)
+    _logger.info("Running job %d: `%s`", njob, expanded_command)
     healthchecks_url_env = environ.get(
         f"JOB_{njob}_{periodicity.upper()}_HEALTHCHECKS_URL"
     ) or environ.get(f"JOB_{njob}_HEALTHCHECKS_URL")
     if healthchecks_url_env is not None:
         healthchecks_rid = str(uuid4())
         message += [f"Pinging {healthchecks_url_env}/start"]
-        logging.info(message[-1])
+        _logger.info(message[-1])
         try:
             requests.get(
                 f"{healthchecks_url_env}/start",
@@ -74,7 +73,7 @@ for njob, command in sorted(to_run.items()):
             requests.exceptions.Timeout,
         ):
             message += ["Failed to send healtchecks start request"]
-            logging.exception(message[-1])
+            _logger.exception(message[-1])
 
     try:
         result = check_output(expanded_command, stderr=STDOUT, shell=True, text=True)
@@ -83,19 +82,19 @@ for njob, command in sorted(to_run.items()):
         failed = True
         success = False
         result = str(error) + "\n" + error.output
-        logging.exception("Failed!")
+        _logger.exception("Failed!")
     end = datetime.now()
     log = [
         "",
         "===================================",
-        "Job {}: `{}`".format(njob, expanded_command),
-        "Started: {!s}".format(start),
-        "Finished: {!s}".format(end),
-        "Success: {!s}".format(success),
+        f"Job {njob}: `{expanded_command}`",
+        f"Started: {start!s}",
+        f"Finished: {end!s}",
+        f"Success: {success!s}",
         "",
         result,
     ]
-    logging.log(logging.INFO if success else logging.ERROR, "\n".join(log))
+    _logger.log(logging.INFO if success else logging.ERROR, "\n".join(log))
     message += log
 
     if healthchecks_url_env is not None:
@@ -103,7 +102,7 @@ for njob, command in sorted(to_run.items()):
             f"{healthchecks_url_env}/fail" if failed else f"{healthchecks_url_env}"
         )
         message += [f"Pinging {request_url}"]
-        logging.info(message[-1])
+        _logger.info(message[-1])
         try:
             requests.get(
                 request_url,
@@ -115,7 +114,7 @@ for njob, command in sorted(to_run.items()):
             requests.exceptions.Timeout,
         ):
             message += ["Failed to send healthchecks finished request"]
-            logging.exception(message[-1])
+            _logger.exception(message[-1])
 
     uptime_kuma_url_env = environ.get(
         f"JOB_{njob}_{periodicity.upper()}_UPTIME_KUMA_URL"
@@ -133,7 +132,7 @@ for njob, command in sorted(to_run.items()):
             msg = result
         try:
             message += [f"Pinging {uptime_kuma_url_env}"]
-            logging.info(message[-1])
+            _logger.info(message[-1])
             requests.get(
                 f"{uptime_kuma_url_env}",
                 params={"status": status, "msg": msg},
@@ -144,11 +143,11 @@ for njob, command in sorted(to_run.items()):
             requests.exceptions.Timeout,
         ):
             message += ["Failed to send uptime kuma ping request"]
-            logging.exception(message[-1])
+            _logger.exception(message[-1])
 
 # Report results
 if all((smtp_report_success or failed, smtp_host, smtp_port, from_, to, subject)):
-    logging.info("Sending email report")
+    _logger.info("Sending email report")
     smtp = None
     try:
         if smtp_tls:
@@ -173,12 +172,12 @@ if all((smtp_report_success or failed, smtp_host, smtp_port, from_, to, subject)
         message_text_obj["Date"] = formatdate()
         smtp.send_message(message_text_obj)
     except Exception:
-        logging.exception("Failed sending email")
+        _logger.exception("Failed sending email")
     finally:
         if smtp is not None:
             smtp.quit()
 else:
-    logging.info("Finished")
+    _logger.info("Finished")
 
 if failed:
     sys.exit("At least one job failed")

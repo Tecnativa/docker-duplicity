@@ -3,7 +3,7 @@
     "editor.formatOnSave": false
   },
   "[python]": {
-    "editor.defaultFormatter": "ms-python.python"
+    "editor.defaultFormatter": "charliermarsh.ruff"
   },
   "[json]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
@@ -19,9 +19,6 @@
   },
   "editor.formatOnSave": true,
   "markdown.extension.toc.updateOnSave": false,
-  "python.formatting.blackArgs": [],
-  "python.formatting.provider": "black",
-  "python.linting.flake8Enabled": true,
   "python.linting.pylintEnabled": true,
   "restructuredtext.confPath": "",
   "search.followSymlinks": false,

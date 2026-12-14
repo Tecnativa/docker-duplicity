@@ -18,10 +18,6 @@ name: Build, Test & Deploy
 env:
   LANG: "en_US.utf-8"
   LC_ALL: "en_US.utf-8"
-  PIP_CACHE_DIR: ${{ github.workspace }}/.cache.~/pip
-  PIPX_HOME: ${{ github.workspace }}/.cache.~/pipx
-  POETRY_CACHE_DIR: ${{ github.workspace }}/.cache.~/pypoetry
-  POETRY_VIRTUALENVS_IN_PROJECT: "true"
   PYTEST_ADDOPTS: ${{ github.event.inputs.pytest_addopts }}
   PYTHONIOENCODING: "UTF-8"
 
@@ -31,37 +27,19 @@ jobs:
     strategy:
       matrix:
         python:
-          - 3.12
+          - "3.14"
     steps:
       # Prepare environment
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Set up and run tests
-      - name: Install python
-        uses: actions/setup-python@v6
+      - name: Install uv and python
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: ${{ matrix.python }}
-      - name: Install system deps for duplicity build
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y librsync-dev
-      - name: Generate cache key CACHE
-        run:
-          echo "CACHE=${{ secrets.CACHE_DATE }} ${{ runner.os }} $(python -VV |
-          sha256sum | cut -d' ' -f1) ${{ hashFiles('pyproject.toml') }} ${{
-          hashFiles('poetry.lock') }}" >> $GITHUB_ENV
-      - uses: actions/cache@v3
-        with:
-          path: |
-            .cache.~
-            .venv
-            ~/.local/bin
-          key: venv ${{ env.CACHE }}
-      - run: pip install poetry==2.0.1
-      - name: Patch $PATH
-        run: echo "$HOME/.local/bin" >> $GITHUB_PATH
-      - run: poetry install
+      # Tests run against the built images, so only the dev group is needed here
+      - run: uv sync --locked --only-group dev
       # Run tests
-      - run: poetry run pytest --prebuild
+      - run: uv run --no-sync pytest --prebuild
   build-push:
     runs-on: ubuntu-24.04
     services:
@@ -84,20 +62,19 @@ jobs:
           - s3
     steps:
       # Set up Docker Environment
-      - uses: actions/checkout@v5
-      - uses: actions/cache@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             /tmp/.buildx-cache
           key: buildx|${{ secrets.CACHE_DATE }}|${{ runner.os }}
       - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - name: Set up Docker Buildx
         id: buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         with:
           driver-opts: network=host
-          install: true
       # Build and push
       - name: Compute image name
         id: image_name_compute
@@ -109,7 +86,7 @@ jobs:
           fi
       - name: Docker meta for local images
         id: docker_meta_local
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: localhost:5000/${{ steps.image_name_compute.outputs.image_name }}
           tags: |
@@ -120,7 +97,7 @@ jobs:
             type=ref,event=tag,enable=true,priority=600
             type=ref,event=pr,prefix=pr-,enable=true,priority=600
       - name: Build and push to local (test) registry
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ./Dockerfile
@@ -137,7 +114,7 @@ jobs:
       # Next jobs only happen outside of pull requests and on main branches
       - name: Login to GitHub Container Registry
         if: ${{ fromJSON(env.PUSH) }}
-        uses: docker/login-action@v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ secrets.BOT_LOGIN }}
@@ -145,7 +122,7 @@ jobs:
       - name: Docker meta for public images
         if: ${{ fromJSON(env.PUSH) }}
         id: docker_meta_public
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: |
             ghcr.io/${{ steps.image_name_compute.outputs.image_name }}
@@ -158,7 +135,7 @@ jobs:
             type=ref,event=pr,prefix=pr-,enable=true,priority=600
       - name: Build and push to public registry(s)
         if: ${{ fromJSON(env.PUSH) }}
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: ./Dockerfile
