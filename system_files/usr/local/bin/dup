@@ -144,14 +144,14 @@ if is_multi_mode:
         # restore data
         dest, command_params = _set_env(1)
         if dest:
-            command = f"{BCK_BIN} {command_params} {dest} {SRC} {EXTRA}"
+            command = f"{BCK_BIN} {command_params} restore {dest} {SRC} {EXTRA}"
             print(f"Executing: {command}")
             subprocess.check_call(command, shell=True)
         _unset_env(1)
     else:
-        is_full = sys.argv[1] == "full"
         # Its a backup operation
-        if is_full:
+        action = sys.argv[1] if sys.argv[1] in ("backup", "full") else ""
+        if action:
             SRC = sys.argv[2]
             EXTRA = " ".join(sys.argv[4:])
         else:
@@ -162,7 +162,7 @@ if is_multi_mode:
             if not dest:
                 # DEST must be consecutive
                 break
-            command = f"{BCK_BIN} {command_params} {SRC} {dest} {EXTRA}"
+            command = f"{BCK_BIN} {command_params} {action} {SRC} {dest} {EXTRA}"
             print(f"Executing #{i}: {command}")
             subprocess.check_call(command, shell=True)
             _unset_env(i)
