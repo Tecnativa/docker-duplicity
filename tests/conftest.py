@@ -57,7 +57,8 @@ def container_factory(image):
     @contextmanager
     def _container(tag_name, dbver=None):
         container_id = None
-        image_name = f"{image}-{tag_name}"
+        # The base flavor is published without suffix
+        image_name = image if tag_name == "base" else f"{image}-{tag_name}"
         _logger.info(f"Starting {image_name} container")
         try:
             docker_cmd = ["container", "run", "--detach"]
