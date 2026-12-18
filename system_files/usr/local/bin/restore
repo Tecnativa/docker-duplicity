@@ -1,3 +1,27 @@
 #!/bin/sh
-set -x
-exec dup restore "$DST" "$SRC" "$@"
+# Restore the backup from $DST into $SRC.
+#
+# Starting Duplicity 3.0.6+ restore ignores --force, so we have to do it ourselves.
+#
+# - Without --force, just run duplicity with provided args
+# - With --force duplicity restores into an empty temporary directory, which is then
+#   synced to $SRC.
+
+set -ex
+
+force=false
+for arg in "$@"; do
+    if [ "$arg" = "--force" ]; then
+        force=true
+    fi
+done
+
+if [ "$force" = false ]; then
+    exec dup restore "$DST" "$SRC" "$@"
+fi
+
+tmp=$(mktemp -d -p "${RESTORE_TMP:-/tmp}")
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' INT TERM
+dup restore "$DST" "$tmp" "$@"
+rsync -a "$tmp/" "$SRC/"

@@ -308,8 +308,13 @@ You can use these bundled binaries to work faster:
 - `dup`: Executes duplicity prefixed with the options defined in `$OPTIONS` and
   `$OPTIONS_EXTRA` (see above).
 - `backup`: Executes an immediate backup with default options.
-- `restore`: Restores immediately with default options. Most likely, you will need to
-  use it with `--force`.
+- `restore`: Restores immediately with default options. If `$SRC` is not empty (e.g.
+  because it has volumes mounted inside), you need to use it with `--force`. In that
+  case, the backup is restored into a temporary directory and then synced to `$SRC`,
+  overwriting existing files and keeping those that are not in the backup. This needs
+  enough free space for a full copy of the backup. The temporary directory is created in
+  `/tmp` by default; set `$RESTORE_TMP` to an existing directory outside of `$SRC` (e.g.
+  a mounted volume) to change it.
 - `/etc/periodic/daily/jobrunner`: execute immediately all jobs scheduled for daily
   backups. Change `daily` for other periodicity if you want to run those instead.
 

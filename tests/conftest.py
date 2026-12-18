@@ -55,7 +55,7 @@ def container_factory(image):
     """A context manager that starts the docker container."""
 
     @contextmanager
-    def _container(tag_name, dbver=None):
+    def _container(tag_name, dbver=None, run_args=()):
         container_id = None
         image_name = f"{image}-{tag_name}"
         _logger.info(f"Starting {image_name} container")
@@ -63,6 +63,7 @@ def container_factory(image):
             docker_cmd = ["container", "run", "--detach"]
             if dbver:
                 docker_cmd.append(f"--env=DB_VERSION={dbver}")
+            docker_cmd.extend(run_args)
             docker_cmd.append(image_name)
             container_id = docker(*docker_cmd).strip()
             sleep(15)  # Wait for the service
