@@ -297,7 +297,8 @@ Add jobs through environment variable pairs. The order will be followed.
 
 ## Using Duplicity
 
-Refer to [Duplicity man page](https://duplicity.readthedocs.io/en/latest/), or execute:
+Refer to the [Duplicity documentation](https://duplicity.gitlab.io/docs.html), or
+execute:
 
     docker run -it --rm ghcr.io/tecnativa/docker-duplicity duplicity --help
 
