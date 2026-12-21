@@ -10,7 +10,6 @@ WORKDIR /app
 RUN apk add --no-cache \
         build-base \
         cargo \
-        gettext \
         krb5-dev \
         libffi-dev \
         librsync-dev \
