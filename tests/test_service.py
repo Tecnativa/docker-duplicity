@@ -276,3 +276,40 @@ def test_postgres_multi_restore(
         output = exc("ls", "/mnt/backup/src")
         backed = re.findall(r"\s?(\w+)\.sql", output)
         assert backed == dbs_matched
+
+
+def test_restore_force(container_factory):
+    """Restoring with --force works with a volume mounted inside $SRC.
+
+    The mount point can't be removed, so $SRC is never empty.
+    See https://github.com/Tecnativa/docker-duplicity/issues/1230
+    """
+    src = "/mnt/backup/src"
+    with container_factory(
+        "base", run_args=[f"--tmpfs={src}/odoo"]
+    ) as duplicity_container:
+        exc = docker[
+            "exec",
+            "--env=PASSPHRASE=good",
+            f"--env=SRC={src}",
+            "--env=DST=file:///mnt/backup/dst",
+            duplicity_container,
+        ]
+        exc("mkdir", "-p", "/mnt/backup/dst")
+        exc("sh", "-c", f"echo original > {src}/odoo/file")
+        exc("sh", "-c", f"echo original > {src}/prod.sql")
+        exc("backup")
+        exc("sh", "-c", f"echo changed > {src}/odoo/file")
+        exc("sh", "-c", f"echo new > {src}/odoo/new_file")
+        exc("rm", f"{src}/prod.sql")
+        # Without --force, a non-empty directory is not touched
+        with pytest.raises(ProcessExecutionError):
+            exc("restore")
+        assert exc("cat", f"{src}/odoo/file").strip() == "changed"
+        # With --force, files in the backup are restored and the others are kept
+        exc("restore", "--force")
+        assert exc("cat", f"{src}/odoo/file").strip() == "original"
+        assert exc("cat", f"{src}/prod.sql").strip() == "original"
+        assert exc("cat", f"{src}/odoo/new_file").strip() == "new"
+        # The temporary directory is removed
+        assert not exc("find", "/tmp", "-name", "tmp.*").strip()
