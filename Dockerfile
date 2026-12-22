@@ -107,7 +107,7 @@ ENV JOB_500_WHAT='dup full $SRC $DST' \
 
 FROM base AS postgres
 
-ENV DB_VERSION="18" \
+ENV DB_VERSION="19" \
     APK_POSTGRES_DIR="/opt/postgresql-client-collection"
 
 RUN apk add --no-cache grep libpq postgresql-common
@@ -125,7 +125,8 @@ RUN set -eux; \
         "$APK_POSTGRES_DIR/15" \
         "$APK_POSTGRES_DIR/16" \
         "$APK_POSTGRES_DIR/17" \
-        "$APK_POSTGRES_DIR/18"; \
+        "$APK_POSTGRES_DIR/18" \
+        "$APK_POSTGRES_DIR/19"; \
     echo "http://dl-cdn.alpinelinux.org/alpine/v3.8/main" > psql_repos; \
     apk fetch --no-cache --repositories-file psql_repos postgresql-client -o "$APK_POSTGRES_DIR/10"; \
     echo "http://dl-cdn.alpinelinux.org/alpine/v3.10/main" > psql_repos; \
@@ -144,6 +145,8 @@ RUN set -eux; \
     apk fetch --no-cache --repositories-file psql_repos postgresql17-client -o "$APK_POSTGRES_DIR/17"; \
     echo "http://dl-cdn.alpinelinux.org/alpine/v3.23/main" > psql_repos; \
     apk fetch --no-cache --repositories-file psql_repos postgresql18-client -o "$APK_POSTGRES_DIR/18"; \
+    echo "http://dl-cdn.alpinelinux.org/alpine/v3.25/main" > psql_repos; \
+    apk fetch --no-cache --repositories-file psql_repos postgresql19-client -o "$APK_POSTGRES_DIR/19"; \
     rm psql_repos;
 
 ENV JOB_200_WHAT set -euo pipefail; psql -0Atd postgres -c \"SELECT datname FROM pg_database WHERE NOT datistemplate AND datname != \'postgres\'\" | grep --null-data -E \"\$DBS_TO_INCLUDE\" | grep --null-data --invert-match -E \"\$DBS_TO_EXCLUDE\" | xargs -0tI DB pg_dump --dbname DB --no-owner --no-privileges --file \"\$SRC/DB.sql\"
