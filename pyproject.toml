@@ -9,23 +9,23 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
 ]
 dependencies = [
-    "atom>=0.12.1,<0.13",
+    "atom>=0.12.1,<0.15",
     "azure-core>=1.38.0",
     "python-novaclient>=2.27,<19.0",
-    "python-keystoneclient>=3,<6",
+    "python-keystoneclient>=3,<7",
     "simplejson>=3.19",
     "netifaces==0.11.0",
     "duplicity>=3.0.0,<4",
-    "idna==3.15",
-    "pyyaml==6.0.3",
-    "lxml==6.1.0",
+    "idna==3.22",
+    "pyyaml==6.0.5",
+    "lxml==6.2.1",
     "requests>=2.32.5,<3",
     "urllib3>=2.6.3",
 ]
 
 [project.optional-dependencies]
 duplicity = [
-    "b2>=3.19.1,<4",
+    "b2>=3.19.1,<6",
     "b2sdk>=2.1.0,<3",
     "boto>=2.49.0,<3",
     "boto3>=1.40.63,<2",
@@ -37,7 +37,7 @@ duplicity = [
     "PyDrive2>=1.21.3,<2",
     "python-swiftclient>=4.8.0,<5",
     "requests-oauthlib>=2.0.0,<3",
-    "dropbox>=11.36.2,<12",
+    "dropbox>=11.36.2,<13",
 ]
 
 [dependency-groups]
