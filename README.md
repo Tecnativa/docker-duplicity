@@ -204,6 +204,11 @@ periodicities, the periodicity can be added to the env var (e.g.
 different URLs for each run. Periodicity-specific env vars take precedence over the
 general one.
 
+The job runner appends `/start` before the job and `/fail` when it fails, so any service
+with Healthchecks-style ping URLs works too: a self-hosted
+[Healthchecks](https://github.com/healthchecks/healthchecks) instance or a hosted one
+such as [Heartbell](https://heartbell.dev/?ref=docker-duplicity).
+
 ### `JOB_*_UPTIME_KUMA_URL`
 
 [uptime-kuma](https://github.com/louislam/uptime-kuma) push monitor URL to ping on job
